@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SITTA - Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ============================================
+       NAVBAR
+       ============================================ -->
+  <nav class="navbar">
+    <span class="navbar-brand">📚 SITTA</span>
+
+    <ul class="navbar-menu">
+      <li><a href="dashboard.html" class="aktif">🏠 Dashboard</a></li>
+      <li><a href="stok.html">📦 Informasi Bahan Ajar</a></li>
+      <li><a href="tracking.html">🚚 Tracking Pengiriman</a></li>
+
+      <!-- dropdown laporan -->
+      <li class="dropdown">
+        <a href="#" onclick="toggleDropdown('dropdownLaporan'); return false;">
+          📊 Laporan ▾
+        </a>
+        <div class="dropdown-isi" id="dropdownLaporan">
+          <a href="#" onclick="alert('Fitur Monitoring Progress DO akan segera hadir!'); return false;">
+            📋 Monitoring Progress DO Bahan Ajar
+          </a>
+          <a href="#" onclick="alert('Fitur Rekap Bahan Ajar akan segera hadir!'); return false;">
+            📑 Rekap Bahan Ajar
+          </a>
+        </div>
+      </li>
+
+      <li>
+        <a href="#" onclick="alert('Fitur Histori Transaksi akan segera hadir!'); return false;">
+          🕓 Histori Transaksi
+        </a>
+      </li>
+    </ul>
+
+    <div class="navbar-kanan">
+      <span id="navbar-nama">-</span>
+      <button onclick="logout()">Keluar</button>
+    </div>
+  </nav>
+
+  <!-- ============================================
+       ISI HALAMAN
+       ============================================ -->
+  <div class="container">
+
+    <!-- greeting box -->
+    <div class="greeting-box">
+      <div class="greeting-teks">
+        <h2 id="teks-greeting">Selamat Datang</h2>
+        <p id="teks-info">Dashboard Aplikasi SITTA - Universitas Terbuka</p>
+      </div>
+      <div class="greeting-ikon" id="ikon-greeting">👋</div>
+    </div>
+
+    <!-- menu utama -->
+    <div class="card">
+      <h2>Menu Utama</h2>
+
+      <div class="menu-grid">
+
+        <a href="stok.html" class="menu-item">
+          <span class="menu-ikon">📦</span>
+          <div class="menu-nama">Informasi Bahan Ajar</div>
+          <div class="menu-keterangan">Lihat dan kelola stok bahan ajar</div>
+        </a>
+
+        <a href="tracking.html" class="menu-item">
+          <span class="menu-ikon">🚚</span>
+          <div class="menu-nama">Tracking Pengiriman</div>
+          <div class="menu-keterangan">Lacak status pengiriman DO</div>
+        </a>
+
+        <a href="#"
+           class="menu-item"
+           onclick="alert('Fitur Monitoring Progress DO akan segera hadir!'); return false;">
+          <span class="menu-ikon">📋</span>
+          <div class="menu-nama">Monitoring Progress DO</div>
+          <div class="menu-keterangan">Pantau perkembangan Delivery Order</div>
+        </a>
+
+        <a href="#"
+           class="menu-item"
+           onclick="alert('Fitur Rekap Bahan Ajar akan segera hadir!'); return false;">
+          <span class="menu-ikon">📊</span>
+          <div class="menu-nama">Rekap Bahan Ajar</div>
+          <div class="menu-keterangan">Laporan rekapitulasi distribusi</div>
+        </a>
+
+        <a href="#"
+           class="menu-item"
+           style="width: 100%;"
+           onclick="alert('Fitur Histori Transaksi akan segera hadir!'); return false;">
+          <span class="menu-ikon">🕓</span>
+          <div class="menu-nama">Histori Transaksi Bahan Ajar</div>
+          <div class="menu-keterangan">Riwayat seluruh transaksi pemesanan</div>
+        </a>
+
+      </div>
+    </div>
+
+    <!-- ringkasan stok -->
+    <div class="card">
+      <h2>Ringkasan Stok Bahan Ajar</h2>
+
+      <table>
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Kode Barang</th>
+            <th>Nama BMP</th>
+            <th>Stok</th>
+          </tr>
+        </thead>
+        <tbody id="tabelRingkasanStok">
+          <!-- diisi oleh JavaScript -->
+        </tbody>
+      </table>
+
+      <p style="margin-top: 12px; font-size: 13px; color: #888;">
+        Total judul: <strong id="totalJudul">0</strong> &nbsp;|&nbsp;
+        Total stok: <strong id="totalStok">0</strong> eksemplar
+      </p>
+    </div>
+
+  </div>
+
+
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+
+  <script>
+    // cek apakah sudah login
+    var userLogin = cekLogin();
+
+    // isi nama di navbar
+    isiInfoNavbar();
+
+    // isi greeting sesuai jam
+    var salam = getGreeting();
+    document.getElementById("teks-greeting").textContent = salam + ", " + userLogin.nama.split(" ")[0] + "!";
+    document.getElementById("teks-info").textContent = "Role: " + userLogin.role + " | " + userLogin.lokasi;
+
+    // ikon greeting sesuai waktu
+    var jam = new Date().getHours();
+    var ikon = "👋";
+    if (jam >= 5 && jam < 12)  ikon = "🌅";
+    if (jam >= 12 && jam < 15) ikon = "☀️";
+    if (jam >= 15 && jam < 19) ikon = "🌤️";
+    if (jam >= 19 || jam < 5)  ikon = "🌙";
+    document.getElementById("ikon-greeting").textContent = ikon;
+
+    // isi tabel ringkasan stok dari dataBahanAjar
+    var tbody = document.getElementById("tabelRingkasanStok");
+    var totalStokNilai = 0;
+
+    for (var i = 0; i < dataBahanAjar.length; i++) {
+      var item = dataBahanAjar[i];
+      totalStokNilai += item.stok;
+
+      // buat baris baru
+      var baris = document.createElement("tr");
+      baris.innerHTML =
+        "<td>" + (i + 1) + "</td>" +
+        "<td>" + item.kodeBarang + "</td>" +
+        "<td>" + item.namaBarang + "</td>" +
+        "<td>" + item.stok + "</td>";
+
+      tbody.appendChild(baris);
+    }
+
+    // isi total
+    document.getElementById("totalJudul").textContent = dataBahanAjar.length;
+    document.getElementById("totalStok").textContent = totalStokNilai;
+  </script>
+
+</body>
+</html>

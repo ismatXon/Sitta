@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SITTA - Informasi Stok Bahan Ajar</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <span class="navbar-brand">📚 SITTA</span>
+
+    <ul class="navbar-menu">
+      <li><a href="dashboard.html">🏠 Dashboard</a></li>
+      <li><a href="stok.html" class="aktif">📦 Informasi Bahan Ajar</a></li>
+      <li><a href="tracking.html">🚚 Tracking Pengiriman</a></li>
+
+      <li class="dropdown">
+        <a href="#" onclick="toggleDropdown('dropdownLaporan'); return false;">📊 Laporan ▾</a>
+        <div class="dropdown-isi" id="dropdownLaporan">
+          <a href="#" onclick="alert('Segera hadir!'); return false;">📋 Monitoring Progress DO</a>
+          <a href="#" onclick="alert('Segera hadir!'); return false;">📑 Rekap Bahan Ajar</a>
+        </div>
+      </li>
+
+      <li><a href="#" onclick="alert('Segera hadir!'); return false;">🕓 Histori Transaksi</a></li>
+    </ul>
+
+    <div class="navbar-kanan">
+      <span id="navbar-nama">-</span>
+      <button onclick="logout()">Keluar</button>
+    </div>
+  </nav>
+
+
+  <!-- ISI HALAMAN -->
+  <div class="container">
+
+    <div class="card">
+      <h2>📦 Informasi Stok Bahan Ajar</h2>
+
+      <!-- pesan sukses tambah data -->
+      <div id="pesanSukses" class="alert alert-hijau tersembunyi">
+        Data berhasil ditambahkan!
+      </div>
+
+      <!-- toolbar: cari + tombol tambah -->
+      <div class="toolbar-stok">
+        <input
+          type="text"
+          id="inputCari"
+          placeholder="🔍 Cari nama atau kode BMP..."
+          oninput="filterTabel()"
+        >
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span id="jumlahTampil" style="font-size: 13px; color: #888;">Menampilkan 0 data</span>
+          <button class="tombol tombol-hijau" onclick="bukaModal('modalTambahStok')">
+            + Tambah Stok
+          </button>
+        </div>
+      </div>
+
+      <!-- tabel stok -->
+      <table id="tabelStok">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Kode Lokasi</th>
+            <th>Kode Barang</th>
+            <th>Nama BMP</th>
+            <th>Jenis</th>
+            <th>Edisi</th>
+            <th>Stok</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="isiTabelStok">
+          <!-- diisi oleh JavaScript -->
+        </tbody>
+      </table>
+
+      <!-- kalau hasil filter kosong -->
+      <div id="pesanKosong" class="tersembunyi" style="text-align: center; padding: 25px; color: #888; font-size: 14px;">
+        Tidak ada data yang cocok dengan pencarian.
+      </div>
+
+      <!-- total stok -->
+      <p style="margin-top: 14px; font-size: 13px; color: #555;">
+        Total judul: <strong id="infoJumlahJudul">0</strong> &nbsp;|&nbsp;
+        Total stok: <strong id="infoTotalStok">0</strong> eksemplar
+      </p>
+
+    </div>
+
+  </div>
+
+
+  <!-- ============================================
+       MODAL: TAMBAH STOK BARU
+       ============================================ -->
+  <div class="modal-latar" id="modalTambahStok">
+    <div class="modal-kotak" style="max-width: 500px;">
+      <button class="modal-tutup" onclick="tutupModal('modalTambahStok')">×</button>
+      <h3>➕ Tambah Data Stok Baru</h3>
+
+      <!-- pesan error validasi form -->
+      <div id="pesanErrorForm" class="alert alert-merah tersembunyi"></div>
+
+      <div class="form-2kolom">
+        <div class="form-group">
+          <label for="formKodeLokasi">Kode Lokasi *</label>
+          <input type="text" id="formKodeLokasi" placeholder="Cth: 0MLG02">
+        </div>
+        <div class="form-group">
+          <label for="formKodeBarang">Kode Barang *</label>
+          <input type="text" id="formKodeBarang" placeholder="Cth: EKMA4201">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="formNamaBarang">Nama BMP *</label>
+        <input type="text" id="formNamaBarang" placeholder="Nama lengkap buku BMP">
+      </div>
+
+      <div class="form-2kolom">
+        <div class="form-group">
+          <label for="formJenisBarang">Jenis Barang</label>
+          <select id="formJenisBarang">
+            <option value="BMP">BMP</option>
+            <option value="Suplemen">Suplemen</option>
+            <option value="Modul">Modul</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="formEdisi">Edisi *</label>
+          <input type="number" id="formEdisi" placeholder="Cth: 1" min="1">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="formStok">Jumlah Stok *</label>
+        <input type="number" id="formStok" placeholder="Jumlah eksemplar" min="0">
+      </div>
+
+      <div class="modal-footer">
+        <button class="tombol tombol-abu" onclick="tutupModal('modalTambahStok')">Batal</button>
+        <button class="tombol tombol-hijau" onclick="simpanStokBaru()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ============================================
+       MODAL: DETAIL BAHAN AJAR
+       ============================================ -->
+  <div class="modal-latar" id="modalDetail">
+    <div class="modal-kotak">
+      <button class="modal-tutup" onclick="tutupModal('modalDetail')">×</button>
+      <h3>📖 Detail Bahan Ajar</h3>
+      <div id="isiModalDetail">
+        <!-- diisi oleh JavaScript -->
+      </div>
+      <div class="modal-footer">
+        <button class="tombol tombol-biru" onclick="tutupModal('modalDetail')">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+
+  <script>
+    // cek login
+    var userLogin = cekLogin();
+    isiInfoNavbar();
+
+    // buat salinan data supaya bisa diubah-ubah (tambah/hapus)
+    // tanpa mengubah data asli di data.js
+    var dataTampil = [];
+    for (var i = 0; i < dataBahanAjar.length; i++) {
+      dataTampil.push(dataBahanAjar[i]);
+    }
+
+    // ======================================================
+    // FUNGSI RENDER TABEL
+    // mengisi tbody tabel dari array dataTampil
+    // ======================================================
+    function renderTabel(dataArray) {
+      var tbody        = document.getElementById("isiTabelStok");
+      var pesanKosong  = document.getElementById("pesanKosong");
+      var elJumlah     = document.getElementById("jumlahTampil");
+
+      // kosongkan isi tabel dulu
+      tbody.innerHTML = "";
+
+      // kalau data kosong
+      if (dataArray.length === 0) {
+        pesanKosong.classList.remove("tersembunyi");
+        elJumlah.textContent = "Tidak ada data";
+        return;
+      }
+
+      pesanKosong.classList.add("tersembunyi");
+      elJumlah.textContent = "Menampilkan " + dataArray.length + " data";
+
+      // loop setiap item dan buat baris tabel
+      for (var i = 0; i < dataArray.length; i++) {
+        var item = dataArray[i];
+
+        // tentukan badge status stok
+        var badgeStatus = "";
+        if (item.stok >= 300) {
+          badgeStatus = '<span class="badge badge-hijau">✅ Aman</span>';
+        } else if (item.stok >= 200) {
+          badgeStatus = '<span class="badge badge-kuning">⚠️ Sedang</span>';
+        } else {
+          badgeStatus = '<span class="badge badge-merah">🔴 Rendah</span>';
+        }
+
+        // buat elemen baris
+        var baris = document.createElement("tr");
+
+        // isi baris dengan HTML
+        // catatan: pakai data-index untuk tahu posisi di array asli
+        baris.innerHTML =
+          "<td>" + (i + 1) + "</td>" +
+          "<td>" + item.kodeLokasi + "</td>" +
+          "<td>" + item.kodeBarang + "</td>" +
+          "<td>" + item.namaBarang + "</td>" +
+          "<td>" + item.jenisBarang + "</td>" +
+          "<td>" + item.edisi + "</td>" +
+          "<td><strong>" + item.stok + "</strong></td>" +
+          "<td>" + badgeStatus + "</td>" +
+          "<td>" +
+            '<button class="tombol tombol-biru tombol-kecil" onclick="lihatDetail(' + i + ')">Detail</button> ' +
+            '<button class="tombol tombol-merah tombol-kecil" onclick="hapusBaris(' + i + ')">Hapus</button>' +
+          "</td>";
+
+        tbody.appendChild(baris);
+      }
+
+      // update info total
+      updateInfoTotal();
+    }
+
+    // ======================================================
+    // FUNGSI UPDATE INFO TOTAL STOK
+    // ======================================================
+    function updateInfoTotal() {
+      var total = 0;
+      for (var i = 0; i < dataTampil.length; i++) {
+        total += dataTampil[i].stok;
+      }
+      document.getElementById("infoJumlahJudul").textContent = dataTampil.length;
+      document.getElementById("infoTotalStok").textContent   = total;
+    }
+
+    // ======================================================
+    // FUNGSI FILTER / SEARCH TABEL
+    // ======================================================
+    function filterTabel() {
+      var kataCari = document.getElementById("inputCari").value.toLowerCase();
+
+      // kalau kosong, tampilkan semua
+      if (kataCari === "") {
+        renderTabel(dataTampil);
+        return;
+      }
+
+      // filter array berdasarkan kata cari
+      var hasilFilter = [];
+      for (var i = 0; i < dataTampil.length; i++) {
+        var namaMatch = dataTampil[i].namaBarang.toLowerCase().indexOf(kataCari) !== -1;
+        var kodeMatch = dataTampil[i].kodeBarang.toLowerCase().indexOf(kataCari) !== -1;
+        var lokasiMatch = dataTampil[i].kodeLokasi.toLowerCase().indexOf(kataCari) !== -1;
+
+        if (namaMatch || kodeMatch || lokasiMatch) {
+          hasilFilter.push(dataTampil[i]);
+        }
+      }
+
+      renderTabel(hasilFilter);
+    }
+
+    // ======================================================
+    // FUNGSI LIHAT DETAIL
+    // ======================================================
+    function lihatDetail(index) {
+      var item = dataTampil[index];
+
+      // buat isi tabel detail
+      var isiHtml =
+        '<table style="font-size: 14px;">' +
+          '<tr><td style="font-weight:bold;width:140px;padding:7px 0;color:#555;border-bottom:1px solid #eee;">Kode Lokasi</td>' +
+               '<td style="padding:7px 0;border-bottom:1px solid #eee;">' + item.kodeLokasi + '</td></tr>' +
+          '<tr><td style="font-weight:bold;padding:7px 0;color:#555;border-bottom:1px solid #eee;">Kode Barang</td>' +
+               '<td style="padding:7px 0;border-bottom:1px solid #eee;">' + item.kodeBarang + '</td></tr>' +
+          '<tr><td style="font-weight:bold;padding:7px 0;color:#555;border-bottom:1px solid #eee;">Nama BMP</td>' +
+               '<td style="padding:7px 0;border-bottom:1px solid #eee;"><strong>' + item.namaBarang + '</strong></td></tr>' +
+          '<tr><td style="font-weight:bold;padding:7px 0;color:#555;border-bottom:1px solid #eee;">Jenis Barang</td>' +
+               '<td style="padding:7px 0;border-bottom:1px solid #eee;">' + item.jenisBarang + '</td></tr>' +
+          '<tr><td style="font-weight:bold;padding:7px 0;color:#555;border-bottom:1px solid #eee;">Edisi</td>' +
+               '<td style="padding:7px 0;border-bottom:1px solid #eee;">Edisi ke-' + item.edisi + '</td></tr>' +
+          '<tr><td style="font-weight:bold;padding:7px 0;color:#555;">Stok</td>' +
+               '<td style="padding:7px 0;"><strong style="font-size:18px;color:#1a5276;">' + item.stok + ' eksemplar</strong></td></tr>' +
+        '</table>';
+
+      document.getElementById("isiModalDetail").innerHTML = isiHtml;
+      bukaModal("modalDetail");
+    }
+
+    // ======================================================
+    // FUNGSI HAPUS BARIS
+    // ======================================================
+    function hapusBaris(index) {
+      var konfirmasi = confirm('Hapus data "' + dataTampil[index].namaBarang + '"?');
+      if (!konfirmasi) return;
+
+      // hapus dari array
+      dataTampil.splice(index, 1);
+
+      // render ulang tabel
+      renderTabel(dataTampil);
+    }
+
+    // ======================================================
+    // FUNGSI SIMPAN STOK BARU
+    // ======================================================
+    function simpanStokBaru() {
+      var kodeLokasi  = document.getElementById("formKodeLokasi").value.trim();
+      var kodeBarang  = document.getElementById("formKodeBarang").value.trim();
+      var namaBarang  = document.getElementById("formNamaBarang").value.trim();
+      var jenisBarang = document.getElementById("formJenisBarang").value;
+      var edisi       = document.getElementById("formEdisi").value.trim();
+      var stok        = parseInt(document.getElementById("formStok").value);
+
+      var elPesan = document.getElementById("pesanErrorForm");
+      elPesan.classList.add("tersembunyi");
+
+      // validasi: cek field wajib
+      if (kodeLokasi === "" || kodeBarang === "" || namaBarang === "" || edisi === "") {
+        elPesan.textContent = "Semua kolom bertanda * wajib diisi!";
+        elPesan.classList.remove("tersembunyi");
+        return;
+      }
+
+      // validasi: stok harus angka dan tidak negatif
+      if (isNaN(stok) || stok < 0) {
+        elPesan.textContent = "Jumlah stok harus berupa angka dan tidak boleh negatif!";
+        elPesan.classList.remove("tersembunyi");
+        return;
+      }
+
+      // validasi: cek duplikat kode barang
+      for (var i = 0; i < dataTampil.length; i++) {
+        if (dataTampil[i].kodeBarang.toUpperCase() === kodeBarang.toUpperCase()) {
+          elPesan.textContent = 'Kode barang "' + kodeBarang + '" sudah ada di data!';
+          elPesan.classList.remove("tersembunyi");
+          return;
+        }
+      }
+
+      // buat object baru
+      var itemBaru = {
+        kodeLokasi  : kodeLokasi,
+        kodeBarang  : kodeBarang.toUpperCase(),
+        namaBarang  : namaBarang,
+        jenisBarang : jenisBarang,
+        edisi       : edisi,
+        stok        : stok
+      };
+
+      // tambahkan ke array
+      dataTampil.push(itemBaru);
+
+      // render ulang tabel
+      renderTabel(dataTampil);
+
+      // tutup modal dan reset form
+      tutupModal("modalTambahStok");
+      document.getElementById("formKodeLokasi").value = "";
+      document.getElementById("formKodeBarang").value = "";
+      document.getElementById("formNamaBarang").value = "";
+      document.getElementById("formEdisi").value      = "";
+      document.getElementById("formStok").value       = "";
+      elPesan.classList.add("tersembunyi");
+
+      // tampilkan pesan sukses
+      var elSukses = document.getElementById("pesanSukses");
+      elSukses.textContent = 'Data "' + namaBarang + '" berhasil ditambahkan!';
+      elSukses.classList.remove("tersembunyi");
+
+      // sembunyikan pesan sukses setelah 3 detik
+      setTimeout(function() {
+        elSukses.classList.add("tersembunyi");
+      }, 3000);
+    }
+
+    // ======================================================
+    // JALANKAN: tampilkan tabel saat pertama kali halaman dibuka
+    // ======================================================
+    renderTabel(dataTampil);
+  </script>
+
+</body>
+</html>

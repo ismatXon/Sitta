@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SITTA - Login</title>
+
+  <!-- css eksternal -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- css internal khusus halaman login kalau perlu -->
+  <style>
+    /* tidak ada tambahan, semua sudah di style.css */
+  </style>
+</head>
+<body>
+
+  <!-- halaman login -->
+  <div class="login-wrapper">
+    <div class="login-kotak">
+
+      <!-- judul -->
+      <div class="login-judul">
+        <span class="logo-icon">📚</span>
+        <h1>SITTA</h1>
+        <p>Sistem Informasi Tiras & Transaksi Bahan Ajar</p>
+      </div>
+
+      <!-- pesan error (tersembunyi dulu) -->
+      <div id="pesan-error" class="alert alert-merah tersembunyi">
+        Email atau password yang Anda masukkan salah.
+      </div>
+
+      <!-- form login -->
+      <div class="form-group">
+        <label for="inputEmail">Email</label>
+        <input
+          type="email"
+          id="inputEmail"
+          placeholder="Masukkan email"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="inputPassword">Password</label>
+        <input
+          type="password"
+          id="inputPassword"
+          placeholder="Masukkan password"
+        >
+      </div>
+
+      <!-- link lupa password -->
+      <div class="login-link-baris">
+        <span></span>
+        <a onclick="bukaModal('modalLupaPassword')">Lupa password?</a>
+      </div>
+
+      <!-- tombol login -->
+      <button
+        class="tombol tombol-biru"
+        style="width: 100%; padding: 11px;"
+        onclick="prosesLogin()"
+      >
+        Masuk
+      </button>
+
+      <!-- link daftar -->
+      <div class="login-daftar">
+        Belum punya akun? <a onclick="bukaModal('modalDaftar')">Daftar</a>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ============================================
+       MODAL: LUPA PASSWORD
+       ============================================ -->
+  <div class="modal-latar" id="modalLupaPassword">
+    <div class="modal-kotak">
+      <button class="modal-tutup" onclick="tutupModal('modalLupaPassword')">×</button>
+      <h3>🔑 Lupa Password</h3>
+
+      <p style="font-size: 13px; color: #666; margin-bottom: 14px;">
+        Masukkan email Anda, kami akan mengirimkan tautan reset password.
+      </p>
+
+      <div id="pesan-reset" class="tersembunyi"></div>
+
+      <div class="form-group">
+        <label for="emailReset">Alamat Email</label>
+        <input type="email" id="emailReset" placeholder="email@ut.ac.id">
+      </div>
+
+      <div class="modal-footer">
+        <button class="tombol tombol-abu" onclick="tutupModal('modalLupaPassword')">Batal</button>
+        <button class="tombol tombol-biru" onclick="prosesResetPassword()">Kirim</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ============================================
+       MODAL: DAFTAR
+       ============================================ -->
+  <div class="modal-latar" id="modalDaftar">
+    <div class="modal-kotak">
+      <button class="modal-tutup" onclick="tutupModal('modalDaftar')">×</button>
+      <h3>📝 Daftar Akun</h3>
+
+      <div class="alert alert-biru" style="margin-bottom: 14px;">
+        Pendaftaran hanya bisa dilakukan oleh Admin SITTA.<br>
+        Hubungi: <strong>admin@ut.ac.id</strong>
+      </div>
+
+      <div class="form-group">
+        <label for="daftarNama">Nama Lengkap</label>
+        <input type="text" id="daftarNama" placeholder="Nama sesuai identitas">
+      </div>
+
+      <div class="form-group">
+        <label for="daftarEmail">Email Kantor</label>
+        <input type="email" id="daftarEmail" placeholder="email@ut.ac.id">
+      </div>
+
+      <div class="form-group">
+        <label for="daftarUnit">Unit / UPBJJ</label>
+        <input type="text" id="daftarUnit" placeholder="Contoh: UPBJJ Jakarta">
+      </div>
+
+      <div class="modal-footer">
+        <button class="tombol tombol-abu" onclick="tutupModal('modalDaftar')">Batal</button>
+        <button class="tombol tombol-hijau" onclick="prosesDaftar()">Kirim Permohonan</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- load file JS -->
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+
+  <script>
+    // kalau sudah login, langsung ke dashboard
+    if (ambilSession() !== null) {
+      window.location.href = "dashboard.html";
+    }
+
+    // fungsi proses login
+    function prosesLogin() {
+      var email    = document.getElementById("inputEmail").value.trim();
+      var password = document.getElementById("inputPassword").value;
+      var pesanEl  = document.getElementById("pesan-error");
+
+      // sembunyikan dulu pesan errornya
+      pesanEl.classList.add("tersembunyi");
+      document.getElementById("inputEmail").classList.remove("input-error");
+      document.getElementById("inputPassword").classList.remove("input-error");
+
+      // validasi: cek kalau kosong
+      if (email === "" || password === "") {
+        pesanEl.textContent = "Email dan password tidak boleh kosong!";
+        pesanEl.classList.remove("tersembunyi");
+        return;
+      }
+
+      // cari user yang cocok di dataPengguna
+      var userDitemukan = null;
+      for (var i = 0; i < dataPengguna.length; i++) {
+        if (dataPengguna[i].email === email && dataPengguna[i].password === password) {
+          userDitemukan = dataPengguna[i];
+          break;
+        }
+      }
+
+      // kalau tidak ketemu
+      if (userDitemukan === null) {
+        pesanEl.textContent = "Email atau password yang Anda masukkan salah!";
+        pesanEl.classList.remove("tersembunyi");
+
+        // beri warna merah pada input
+        document.getElementById("inputEmail").classList.add("input-error");
+        document.getElementById("inputPassword").classList.add("input-error");
+
+        // kosongkan field password
+        document.getElementById("inputPassword").value = "";
+        return;
+      }
+
+      // kalau berhasil: simpan session lalu pindah halaman
+      simpanSession(userDitemukan);
+      window.location.href = "dashboard.html";
+    }
+
+    // login kalau pencet Enter
+    document.addEventListener("keydown", function(e) {
+      if (e.key === "Enter") {
+        prosesLogin();
+      }
+    });
+
+    // fungsi proses lupa password
+    function prosesResetPassword() {
+      var email   = document.getElementById("emailReset").value.trim();
+      var pesanEl = document.getElementById("pesan-reset");
+
+      if (email === "") {
+        pesanEl.className = "alert alert-merah";
+        pesanEl.textContent = "Masukkan alamat email Anda terlebih dahulu.";
+        return;
+      }
+
+      // cek apakah email terdaftar
+      var ada = false;
+      for (var i = 0; i < dataPengguna.length; i++) {
+        if (dataPengguna[i].email === email) {
+          ada = true;
+          break;
+        }
+      }
+
+      if (!ada) {
+        pesanEl.className = "alert alert-merah";
+        pesanEl.textContent = "Email tidak ditemukan dalam sistem.";
+      } else {
+        pesanEl.className = "alert alert-hijau";
+        pesanEl.textContent = "Tautan reset password telah dikirim ke " + email + ".";
+      }
+    }
+
+    // fungsi submit daftar
+    function prosesDaftar() {
+      var nama  = document.getElementById("daftarNama").value.trim();
+      var email = document.getElementById("daftarEmail").value.trim();
+      var unit  = document.getElementById("daftarUnit").value.trim();
+
+      if (nama === "" || email === "" || unit === "") {
+        alert("Semua kolom harus diisi!");
+        return;
+      }
+
+      tutupModal("modalDaftar");
+      alert("Permohonan Anda telah dikirim. Admin SITTA akan menghubungi Anda melalui email.");
+
+      // kosongkan form
+      document.getElementById("daftarNama").value = "";
+      document.getElementById("daftarEmail").value = "";
+      document.getElementById("daftarUnit").value = "";
+    }
+  </script>
+
+</body>
+</html>

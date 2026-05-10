@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SITTA - Tracking Pengiriman</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <span class="navbar-brand">📚 SITTA</span>
+
+    <ul class="navbar-menu">
+      <li><a href="dashboard.html">🏠 Dashboard</a></li>
+      <li><a href="stok.html">📦 Informasi Bahan Ajar</a></li>
+      <li><a href="tracking.html" class="aktif">🚚 Tracking Pengiriman</a></li>
+
+      <li class="dropdown">
+        <a href="#" onclick="toggleDropdown('dropdownLaporan'); return false;">📊 Laporan ▾</a>
+        <div class="dropdown-isi" id="dropdownLaporan">
+          <a href="#" onclick="alert('Segera hadir!'); return false;">📋 Monitoring Progress DO</a>
+          <a href="#" onclick="alert('Segera hadir!'); return false;">📑 Rekap Bahan Ajar</a>
+        </div>
+      </li>
+
+      <li><a href="#" onclick="alert('Segera hadir!'); return false;">🕓 Histori Transaksi</a></li>
+    </ul>
+
+    <div class="navbar-kanan">
+      <span id="navbar-nama">-</span>
+      <button onclick="logout()">Keluar</button>
+    </div>
+  </nav>
+
+
+  <!-- ISI HALAMAN -->
+  <div class="container">
+
+    <!-- form cari nomor DO -->
+    <div class="card">
+      <h2>🚚 Tracking Pengiriman Bahan Ajar</h2>
+
+      <p style="font-size: 13px; color: #666; margin-bottom: 14px;">
+        Masukkan Nomor Delivery Order (DO) untuk melihat status pengiriman.
+        <br>
+        <em>Contoh nomor DO: <strong>2023001234</strong> atau <strong>2023005678</strong></em>
+      </p>
+
+      <!-- pesan error kalau tidak ketemu -->
+      <div id="pesanTidakDitemukan" class="alert alert-merah tersembunyi">
+        Nomor DO tidak ditemukan. Periksa kembali nomor yang Anda masukkan.
+      </div>
+
+      <div class="form-group">
+        <label for="inputNomorDO">Nomor Delivery Order (DO)</label>
+        <input
+          type="text"
+          id="inputNomorDO"
+          placeholder="Contoh: 2023001234"
+          style="max-width: 300px;"
+          onkeydown="if(event.key === 'Enter') cariTracking()"
+        >
+      </div>
+
+      <button class="tombol tombol-biru" onclick="cariTracking()">
+        🔍 Cari
+      </button>
+    </div>
+
+
+    <!-- hasil tracking (tersembunyi dulu) -->
+    <div id="hasilTracking" class="tersembunyi">
+
+      <!-- info utama paket -->
+      <div class="card" style="background-color: #1a5276; color: white; border-color: #1a5276;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <div style="font-size: 13px; opacity: 0.7; margin-bottom: 4px;">Nomor DO:</div>
+            <div style="font-size: 18px; font-weight: bold;" id="hasilNomorDO">-</div>
+            <div style="font-size: 22px; font-weight: bold; margin-top: 6px;" id="hasilNama">-</div>
+            <div style="margin-top: 10px;">
+              <span id="hasilStatus" style="
+                background-color: rgba(255,255,255,0.2);
+                padding: 5px 14px;
+                border-radius: 20px;
+                font-size: 13px;
+                font-weight: bold;
+                border: 1px solid rgba(255,255,255,0.4);
+              ">-</span>
+            </div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 12px; opacity: 0.7; margin-bottom: 4px;">Total Pembayaran</div>
+            <div style="font-size: 24px; font-weight: bold;" id="hasilTotal">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- detail pengiriman -->
+      <div class="card">
+        <h2>Detail Pengiriman</h2>
+
+        <table>
+          <tbody>
+            <tr>
+              <td style="font-weight: bold; width: 180px; color: #555;">Ekspedisi</td>
+              <td id="hasilEkspedisi">-</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; color: #555;">Tanggal Kirim</td>
+              <td id="hasilTanggal">-</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; color: #555;">Kode Paket</td>
+              <td id="hasilPaket">-</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- timeline perjalanan -->
+      <div class="card">
+        <h2>📍 Perjalanan Paket</h2>
+        <div class="timeline" id="containerTimeline">
+          <!-- diisi oleh JavaScript -->
+        </div>
+      </div>
+
+    </div>
+    <!-- /hasilTracking -->
+
+  </div>
+
+
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+
+  <script>
+    // cek login
+    var userLogin = cekLogin();
+    isiInfoNavbar();
+
+    // fungsi cari tracking
+    function cariTracking() {
+      var nomorDO = document.getElementById("inputNomorDO").value.trim();
+      var elPesan  = document.getElementById("pesanTidakDitemukan");
+      var elHasil  = document.getElementById("hasilTracking");
+
+      // sembunyikan dulu semua
+      elPesan.classList.add("tersembunyi");
+      elHasil.classList.add("tersembunyi");
+
+      // validasi kosong
+      if (nomorDO === "") {
+        elPesan.textContent = "Nomor DO tidak boleh kosong!";
+        elPesan.classList.remove("tersembunyi");
+        return;
+      }
+
+      // cari di dataTracking
+      var data = dataTracking[nomorDO];
+
+      // kalau tidak ada
+      if (!data) {
+        elPesan.textContent = 'Nomor DO "' + nomorDO + '" tidak ditemukan. Periksa kembali.';
+        elPesan.classList.remove("tersembunyi");
+        return;
+      }
+
+      // isi data ke halaman
+      document.getElementById("hasilNomorDO").textContent = "NO. DO: " + data.nomorDO;
+      document.getElementById("hasilNama").textContent     = data.nama;
+      document.getElementById("hasilStatus").textContent   = data.status;
+      document.getElementById("hasilTotal").textContent    = data.total;
+      document.getElementById("hasilEkspedisi").textContent = data.ekspedisi;
+      document.getElementById("hasilTanggal").textContent  = data.tanggalKirim;
+      document.getElementById("hasilPaket").textContent    = data.paket;
+
+      // buat timeline perjalanan
+      var containerTimeline = document.getElementById("containerTimeline");
+      containerTimeline.innerHTML = ""; // kosongkan dulu
+
+      var sudahSelesai = (data.status === "Dikirim");
+
+      for (var i = 0; i < data.perjalanan.length; i++) {
+        var p = data.perjalanan[i];
+        var isItemTerakhir = (i === data.perjalanan.length - 1);
+
+        // tentukan class untuk titik warna di timeline
+        var kelasItem = "timeline-item";
+        if (sudahSelesai) {
+          kelasItem += " selesai"; // semua hijau kalau sudah selesai
+        } else if (isItemTerakhir) {
+          kelasItem += " sekarang"; // titik terakhir orange kalau masih jalan
+        } else {
+          kelasItem += " selesai"; // titik sebelumnya hijau
+        }
+
+        // buat elemen div
+        var divItem = document.createElement("div");
+        divItem.className = kelasItem;
+        divItem.innerHTML =
+          '<div class="tl-waktu">' + p.waktu + '</div>' +
+          '<div class="tl-info">' + p.keterangan + '</div>';
+
+        containerTimeline.appendChild(divItem);
+      }
+
+      // tampilkan hasil
+      elHasil.classList.remove("tersembunyi");
+
+      // scroll ke hasil
+      elHasil.scrollIntoView({ behavior: "smooth" });
+    }
+  </script>
+
+</body>
+</html>
